@@ -9,7 +9,7 @@ import BN from "bn.js";
 // ---- Fill these in ----
 export const PACKAGE_ID = "0x_YOUR_PUBLISHED_PACKAGE";
 export const ARENA_ID = "0x_YOUR_SHARED_ARENA_OBJECT";
-export const YETIF_TYPE = "0x_YETIF_PACKAGE::module::YETIF"; // the token's full coin type
+export const LOFI_TYPE = "0xf22da9a24ad027cccb5f2d496cbe91de953d363513db08a3a734d361c7c17503::LOFI::LOFI";
 export const TREASURY = "0x_YOUR_TREASURY_ADDRESS";
 // -----------------------
 
@@ -27,15 +27,15 @@ type Action =
   | { kind: "mint"; name: string; personality: string }
   | { kind: "train"; agentId: string; stat: 0 | 1 | 2 }; // 0 strength, 1 cunning, 2 chill
 
-/** Swap `mist` of SUI into YETIF inside the same tx and return the YETIF coin. */
+/** Swap `mist` of SUI into LOFI inside the same tx and return the LOFI coin. */
 async function swapToYetif(tx: Transaction, suiCoin: any, mist: bigint) {
   const routers = await client.findRouters({
     from: SUI_TYPE,
-    target: YETIF_TYPE,
+    target: LOFI_TYPE,
     amount: new BN(mist.toString()),
     byAmountIn: true,
   });
-  if (!routers) throw new Error("No route to YETIF found on Cetus");
+  if (!routers) throw new Error("No route to LOFI found on Cetus");
   return client.routerSwap({
     routers,
     txb: tx,
@@ -62,7 +62,7 @@ export async function buildArenaTx(totalMist: bigint, action: Action) {
     treasuryMist,
   ]);
 
-  // 2. Swap the burn and reward shares into YETIF through Cetus
+  // 2. Swap the burn and reward shares into LOFI through Cetus
   const burnCoin = await swapToYetif(tx, burnSui, burnMist);
   const rewardCoin = await swapToYetif(tx, rewardSui, rewardMist);
 
@@ -73,7 +73,7 @@ export async function buildArenaTx(totalMist: bigint, action: Action) {
   if (action.kind === "mint") {
     tx.moveCall({
       target: `${PACKAGE_ID}::arena::mint_agent`,
-      typeArguments: [YETIF_TYPE],
+      typeArguments: [LOFI_TYPE],
       arguments: [
         tx.object(ARENA_ID),
         tx.pure.string(action.name),
@@ -85,7 +85,7 @@ export async function buildArenaTx(totalMist: bigint, action: Action) {
   } else {
     tx.moveCall({
       target: `${PACKAGE_ID}::arena::train_agent`,
-      typeArguments: [YETIF_TYPE],
+      typeArguments: [LOFI_TYPE],
       arguments: [
         tx.object(ARENA_ID),
         tx.object(action.agentId),
